@@ -1,7 +1,11 @@
+import { INestApplication, Module } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
-import { INestApplication } from '@nestjs/common';
-import * as request from 'supertest';
+import request from 'supertest';
+import { AssetsPersistenceModule } from './../src/assets-persistence.module';
 import { AssetsModule } from './../src/assets.module';
+
+@Module({})
+class NoDatabaseModule {}
 
 describe('AssetsController (e2e)', () => {
   let app: INestApplication;
@@ -9,7 +13,10 @@ describe('AssetsController (e2e)', () => {
   beforeEach(async () => {
     const moduleFixture: TestingModule = await Test.createTestingModule({
       imports: [AssetsModule],
-    }).compile();
+    })
+      .overrideModule(AssetsPersistenceModule)
+      .useModule(NoDatabaseModule)
+      .compile();
 
     app = moduleFixture.createNestApplication();
     await app.init();
@@ -20,5 +27,9 @@ describe('AssetsController (e2e)', () => {
       .get('/')
       .expect(200)
       .expect('Hello World!');
+  });
+
+  afterEach(async () => {
+    await app.close();
   });
 });

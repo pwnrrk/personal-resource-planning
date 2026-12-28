@@ -1,15 +1,22 @@
-import { Test, TestingModule } from '@nestjs/testing';
-import { INestApplication } from '@nestjs/common';
-import * as request from 'supertest';
+import { INestApplication, Module } from '@nestjs/common';
+import { Test } from '@nestjs/testing';
+import request from 'supertest';
+import { LedgerPersistenceModule } from './../src/ledger-persistence.module';
 import { LedgerModule } from './../src/ledger.module';
+
+@Module({})
+class NoDatabaseModule {}
 
 describe('LedgerController (e2e)', () => {
   let app: INestApplication;
 
   beforeEach(async () => {
-    const moduleFixture: TestingModule = await Test.createTestingModule({
+    const moduleFixture = await Test.createTestingModule({
       imports: [LedgerModule],
-    }).compile();
+    })
+      .overrideModule(LedgerPersistenceModule)
+      .useModule(NoDatabaseModule)
+      .compile();
 
     app = moduleFixture.createNestApplication();
     await app.init();
@@ -20,5 +27,9 @@ describe('LedgerController (e2e)', () => {
       .get('/')
       .expect(200)
       .expect('Hello World!');
+  });
+
+  afterEach(async () => {
+    await app.close();
   });
 });

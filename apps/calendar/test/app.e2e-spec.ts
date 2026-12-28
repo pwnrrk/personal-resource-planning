@@ -1,6 +1,6 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { INestApplication } from '@nestjs/common';
-import * as request from 'supertest';
+import request from 'supertest';
 import { CalendarModule } from './../src/calendar.module';
 
 describe('CalendarController (e2e)', () => {
