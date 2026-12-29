@@ -64,6 +64,15 @@
         "tsConfigPath": "apps/prp-core/tsconfig.app.json"
       }
     },
+    "secret-vault": {
+      "type": "application",
+      "root": "apps/secret-vault",
+      "entryFile": "main",
+      "sourceRoot": "apps/secret-vault/src",
+      "compilerOptions": {
+        "tsConfigPath": "apps/secret-vault/tsconfig.app.json"
+      }
+    },
     "task": {
       "type": "application",
       "root": "apps/task",
