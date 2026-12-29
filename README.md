@@ -31,6 +31,22 @@
 $ npm install
 ```
 
+## Authentication configuration
+
+The auth application requires PostgreSQL and separate signing secrets:
+
+```bash
+AUTH_DATABASE_URL=postgres://user:password@localhost:5432/prp
+JWT_ACCESS_SECRET=replace-with-a-long-random-value
+JWT_REFRESH_TTL_SECONDS=604800
+```
+
+`AUTH_DATABASE_URL` is required for auth persistence. Access and refresh
+tokens use a 15-minute access lifetime and a default seven-day refresh
+session lifetime. `JWT_REFRESH_TTL_SECONDS` overrides the refresh lifetime.
+Every backend route is protected unless it is explicitly decorated
+`@Public()`; auth registration, login, and refresh routes use that decorator.
+
 ## Compile and run the project
 
 ```bash
