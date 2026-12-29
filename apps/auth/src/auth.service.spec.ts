@@ -102,6 +102,28 @@ describe('AuthService', () => {
     expect(result.refreshToken).toMatch(/^[a-f0-9]{64}$/);
   });
 
+  it('uses the configured access-token TTL', async () => {
+    process.env.JWT_ACCESS_TTL = '30m';
+    const passwordHash = await bcrypt.hash('a-secure-password', 12);
+    userRepository.findOne.mockResolvedValue({
+      id: 'user-123',
+      email: 'person@example.com',
+      passwordHash,
+    } as User);
+    refreshRepository.save.mockImplementation(async (session) => session);
+
+    await createService().login({
+      email: 'person@example.com',
+      password: 'a-secure-password',
+    });
+
+    expect(jwtService.signAsync).toHaveBeenCalledWith(
+      { sub: 'user-123', email: 'person@example.com' },
+      expect.objectContaining({ expiresIn: 1800 }),
+    );
+    delete process.env.JWT_ACCESS_TTL;
+  });
+
   it('uses the same unauthorized error for unknown users and wrong passwords', async () => {
     userRepository.findOne.mockResolvedValue(null);
 
@@ -157,6 +179,27 @@ describe('AuthService', () => {
     await expect(
       createService().refresh('unknown-refresh-token'),
     ).rejects.toBeInstanceOf(UnauthorizedException);
+  });
+
+  it('revokes the session family when concurrent rotation loses a race', async () => {
+    refreshRepository.findOne.mockResolvedValue({
+      id: 'session-1',
+      userId: 'user-123',
+      tokenHash: 'hash',
+      expiresAt: new Date(Date.now() + 60_000),
+      revokedAt: null,
+    } as RefreshSession);
+    refreshRepository.update
+      .mockResolvedValueOnce({ affected: 0 } as never)
+      .mockResolvedValueOnce({ affected: 1 } as never);
+
+    await expect(
+      createService().refresh('racing-refresh-token'),
+    ).rejects.toBeInstanceOf(UnauthorizedException);
+    expect(refreshRepository.update).toHaveBeenCalledWith(
+      { userId: 'user-123' },
+      { revokedAt: expect.any(Date) },
+    );
   });
 
   it('revokes all sessions when a revoked session is reused', async () => {

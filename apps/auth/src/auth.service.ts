@@ -103,6 +103,10 @@ export class AuthService {
       { revokedAt: new Date() },
     );
     if (!revoked.affected) {
+      await this.refreshRepository.update(
+        { userId: session.userId },
+        { revokedAt: new Date() },
+      );
       throw new UnauthorizedException('Invalid refresh token');
     }
 
@@ -159,10 +163,27 @@ export class AuthService {
       { sub: user.id, email: user.email },
       {
         secret: process.env.JWT_ACCESS_SECRET,
-        expiresIn: '15m',
+        expiresIn: this.getAccessTokenTtlSeconds(),
       },
     );
 
     return { accessToken, refreshToken };
+  }
+
+  private getAccessTokenTtlSeconds(): number {
+    const match = /^(\d+)([smhd])$/.exec(
+      process.env.JWT_ACCESS_TTL ?? '15m',
+    );
+    if (!match) {
+      return 900;
+    }
+    const value = Number(match[1]);
+    const units: Record<string, number> = {
+      s: 1,
+      m: 60,
+      h: 60 * 60,
+      d: 24 * 60 * 60,
+    };
+    return value * units[match[2]];
   }
 }

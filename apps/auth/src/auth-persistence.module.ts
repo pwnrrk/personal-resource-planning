@@ -20,6 +20,7 @@ export function createAuthTypeOrmOptions(
     synchronize: false,
     autoLoadEntities: true,
     migrations: [CreateAuthTables20261229120000],
+    migrationsRun: true,
   };
 }
 

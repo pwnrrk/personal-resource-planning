@@ -18,6 +18,7 @@ describe('AuthPersistenceModule', () => {
     );
     expect(options.synchronize).toBe(false);
     expect(options.autoLoadEntities).toBe(true);
+    expect(options.migrationsRun).toBe(true);
   });
 
   it('rejects a missing database URL', () => {
