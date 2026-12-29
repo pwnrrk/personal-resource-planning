@@ -1,10 +1,10 @@
 import { Module } from '@nestjs/common';
-import { CommonModule } from '@app/common';
+import { CommonModule, JwtAuthModule } from '@app/common';
 import { CalendarController } from './calendar.controller';
 import { CalendarService } from './calendar.service';
 
 @Module({
-  imports: [CommonModule],
+  imports: [CommonModule, JwtAuthModule],
   controllers: [CalendarController],
   providers: [CalendarService],
 })

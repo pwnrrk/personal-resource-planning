@@ -1,10 +1,10 @@
 import { Module } from '@nestjs/common';
-import { CommonModule } from '@app/common';
+import { CommonModule, JwtAuthModule } from '@app/common';
 import { SecretVaultController } from './secret-vault.controller';
 import { SecretVaultService } from './secret-vault.service';
 
 @Module({
-  imports: [CommonModule],
+  imports: [CommonModule, JwtAuthModule],
   controllers: [SecretVaultController],
   providers: [SecretVaultService],
 })
