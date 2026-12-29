@@ -19,6 +19,8 @@ describe('AuthService', () => {
     } as unknown as jest.Mocked<Repository<User>>;
     refreshRepository = {
       create: jest.fn(),
+      findOne: jest.fn(),
+      update: jest.fn(),
       save: jest.fn(),
     } as unknown as jest.Mocked<Repository<RefreshSession>>;
     jwtService = {
@@ -123,5 +125,97 @@ describe('AuthService', () => {
         password: 'a-secure-password',
       }),
     ).rejects.toBeInstanceOf(UnauthorizedException);
+  });
+
+  it('rotates an active refresh session', async () => {
+    refreshRepository.findOne.mockResolvedValue({
+      id: 'session-1',
+      userId: 'user-123',
+      tokenHash: 'hash',
+      expiresAt: new Date(Date.now() + 60_000),
+      revokedAt: null,
+    } as RefreshSession);
+    refreshRepository.update.mockResolvedValue({
+      affected: 1,
+    } as never);
+    refreshRepository.save.mockImplementation(async (session) => session);
+    userRepository.findOne.mockResolvedValue({
+      id: 'user-123',
+      email: 'person@example.com',
+    } as User);
+
+    const result = await createService().refresh('a-refresh-token');
+
+    expect(result.accessToken).toBe('access-token');
+    expect(result.refreshToken).toMatch(/^[a-f0-9]{64}$/);
+    expect(refreshRepository.update).toHaveBeenCalled();
+  });
+
+  it('rejects an unknown refresh session', async () => {
+    refreshRepository.findOne.mockResolvedValue(null);
+
+    await expect(
+      createService().refresh('unknown-refresh-token'),
+    ).rejects.toBeInstanceOf(UnauthorizedException);
+  });
+
+  it('revokes all sessions when a revoked session is reused', async () => {
+    refreshRepository.findOne.mockResolvedValue({
+      id: 'session-1',
+      userId: 'user-123',
+      tokenHash: 'hash',
+      expiresAt: new Date(Date.now() + 60_000),
+      revokedAt: new Date(),
+    } as RefreshSession);
+    refreshRepository.update.mockResolvedValue({
+      affected: 1,
+    } as never);
+
+    await expect(
+      createService().refresh('reused-refresh-token'),
+    ).rejects.toBeInstanceOf(UnauthorizedException);
+    expect(refreshRepository.update).toHaveBeenCalledWith(
+      { userId: 'user-123' },
+      { revokedAt: expect.any(Date) },
+    );
+  });
+
+  it('logs out an active session and is idempotent', async () => {
+    refreshRepository.findOne
+      .mockResolvedValueOnce({
+        id: 'session-1',
+        userId: 'user-123',
+        tokenHash: 'hash',
+        expiresAt: new Date(Date.now() + 60_000),
+        revokedAt: null,
+      } as RefreshSession)
+      .mockResolvedValueOnce(null);
+    refreshRepository.update.mockResolvedValue({
+      affected: 1,
+    } as never);
+
+    await expect(createService().logout('refresh-token')).resolves.toEqual({
+      loggedOut: true,
+    });
+    await expect(createService().logout('unknown-refresh-token')).resolves.toEqual({
+      loggedOut: true,
+    });
+  });
+
+  it('returns account data from the authenticated user', async () => {
+    userRepository.findOne.mockResolvedValue({
+      id: 'user-123',
+      email: 'person@example.com',
+    } as User);
+
+    await expect(
+      createService().getAccount({
+        sub: 'user-123',
+        email: 'person@example.com',
+      }),
+    ).resolves.toEqual({
+      id: 'user-123',
+      email: 'person@example.com',
+    });
   });
 });
